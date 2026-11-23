@@ -2,10 +2,38 @@ version: '3.8'
 
 services:
   kafka:
-    image: confluentinc/cp-kafka:7.5.0
-    container_name: kafka
+    image: confluentinc/cp-kafka:7.5.0 # Confluent에서 제공하는 Kafka 이미지 버전 7.5.0
+    container_name: kafka # 도커 컨테이너 이름을 'kafka'로 고정
     ports:
-      - "9092:9092"
+      - "9092:9092" # 내 PC(호스트): 컨테이너 내부 포트 매핑 (외부/JAVA 앱 접속용)
     environment:
-      KAFKA_NODE_ID: 1
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: ''
+     # --- Kraft 모드 설정 (별도 Zookeeper 없이 Kafka 스스로 클러스터 관리) ---
+      KAFKA_NODE_ID: 1 # 이 브로커/컨트롤러 노드의 고유 번호
+      KAFKA_PROCESS_ROLES: 'broker,controller' # 메시지 저장(broker)과 클러스터 관리(controller) 역할을 함께 수행
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:29093' # 컨트롤러 투표 참여 노드 정보 (노드ID@호스트:포트)
+      CLUSTER_ID: 'Mk3OEYBSD3T24T8sDQW8yA' # KRaft 클러스터를 식별하는 고유 ID
+
+      # --- 네트워크 리스너 설정 (도커 내부 통신용 vs 내 PC 외부 접속용 주소 분리) ---
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT' # 리스너별 보안 프로토콜(암호화 없는 평문 PLAINTEXT) 매핑
+      KAFKA_LISTENERS: 'PLAINTEXT://0.0.0.0:29092,CONTROLLER://0.0.0.0:29093,PLAINTEXT_HOST://0.0.0.0:9092' # Kafka가 실제로 소켓을 열어 대기할 주소/포트
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT_HOST://localhost:9092,PLAINTEXT://kafka:29092' # 클라이언트가 접속할 때 안내받을 주소 (내 PC는 localhost:9092, 컨테이너끼리는 kafka:29092)
+      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT' # 브로커 간 내부 통신에 사용할 리스너 이름
+      KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER' # 컨트롤러 통신에 사용할 리스너 이름
+
+      # --- 단일 노드 실습용 로그 및 복제(Replication) 설정 ---
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1 # 컨슈머 오프셋 저장 토픽의 복제본 수 (단일 브로커라 1)
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0 # 컨슈머 그룹 초기 리밸런싱 대기 시간(ms)을 0으로 설정해 바로 동작하게 함
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1 # 트랜잭션 로그 최소 동기화 복제본(ISR) 수 (단일 브로커라 1)
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1 # 트랜잭션 상태 로그 복제본 수 (단일 브로커라 1)
+      KAFKA_LOG_DIRS '/tmp/kraft-combined-logs' # kafka 데이터가 디스크에 기록될 컨테이너 내부 경로
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest # 토픽 메시지 컨슈머를 웹에서 볼 수 있게 해주는 관리 UI 이미지
+    container_name: kafka-ui # 컨테이너 이름을 'kafka-ui'로 지정
+    ports:
+      - "8080:8080" # 내 브라우저(localhost:8080)와 UI 컨테이너(8080) 포트 연결
+    environment:
+      KAFKA_CLUSTERS_0_NAME: 'local-kafka' # UI 호면에 표시될 클러스터 이름
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: 'kafka:29092' # UI가 kafka에 붙을 주소 (같은 도커 네트워크 안이라 kafka:29092 사용)
+    depends_on:
+      - kafka # kafka 컨테이너가 먼저 시작된 뒤 kafka-ui가 뜨도록 순서 지정
