@@ -25,7 +25,7 @@ services:
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0 # 컨슈머 그룹 초기 리밸런싱 대기 시간(ms)을 0으로 설정해 바로 동작하게 함
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1 # 트랜잭션 로그 최소 동기화 복제본(ISR) 수 (단일 브로커라 1)
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1 # 트랜잭션 상태 로그 복제본 수 (단일 브로커라 1)
-      KAFKA_LOG_DIRS '/tmp/kraft-combined-logs' # kafka 데이터가 디스크에 기록될 컨테이너 내부 경로
+      KAFKA_LOG_DIRS: '/tmp/kraft-combined-logs' # kafka 데이터가 디스크에 기록될 컨테이너 내부 경로
 
   kafka-ui:
     image: provectuslabs/kafka-ui:latest # 토픽 메시지 컨슈머를 웹에서 볼 수 있게 해주는 관리 UI 이미지
