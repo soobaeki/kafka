@@ -9,13 +9,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class OrderEventConsumer{
     
-    @KafkaListener(topics = "order-events", groupId = "order-event-group")
+    @KafkaListener(topics = "order-events", groupId = "order-event-group-v2")
     public void listen(
         @Payload String message,
         @Header(KafkaHeaders.RECEIVED_KEY) String key,
         @Header(KafkaHeaders.RECEIVED_PARTITION) int partition,
         @Header(KafkaHeaders.OFFSET) long offset
     ) {
-        System.out.printf("수신 -> partition=%d, offset=%d, key=%s, payload=%s%n", partition, offset, key, message);
+        String threadName = Thread.currentThread().getName();
+        System.out.printf("수신 [%s] -> partition=%d, offset=%d, key=%s, payload=%s%n", threadName, partition, offset, key, message);
     }
 }

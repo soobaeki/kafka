@@ -61,6 +61,7 @@ public class KafkaConfig {
         ConcurrentKafkaListenerContainerFactory<String, String> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(consumerFactory);
+        factory.setConcurrency(2); // 동일 groupId 내 컨슈머 스레드 2개 기동
         return factory;
     }
 }
