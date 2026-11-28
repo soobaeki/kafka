@@ -10,3 +10,6 @@
 
 ### 26.11.24
 - java spring을 통한 kafka pooling 구현 시도
+
+### 26.11.28
+- setConcurrency(2)를 KafkaConfig.java 파일에 작성했다. 동일 groupId 안에서 두 개의 리스너 스레드가 뜨고, Kafka 컨슈머 그룹 코디네이터(어느 파티션을 맡을지 정해주는 브로커)가 토픽(order-events)의 파티션들을 두 스레드에게 나누어 배정해보았다.
